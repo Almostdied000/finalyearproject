@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevOps Server Log Anomaly Detector</title>
+    <meta name="description" content="AI-powered DevOps server log anomaly detection dashboard using Isolation Forest, LOF, and Autoencoder ensemble.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- ═══ Navigation Bar ═══ -->
+    <nav class="navbar" id="main-nav">
+        <div class="nav-brand">
+            <i class="fas fa-shield-halved"></i>
+            <span>Log Anomaly Detector</span>
+        </div>
+        <div class="nav-links">
+            <a href="#overview" class="active"><i class="fas fa-chart-line"></i> Overview</a>
+            <a href="#timeline"><i class="fas fa-clock"></i> Timeline</a>
+            <a href="#models"><i class="fas fa-brain"></i> Models</a>
+            <a href="#anomalies"><i class="fas fa-exclamation-triangle"></i> Anomalies</a>
+            <a href="#detect"><i class="fas fa-upload"></i> Detect</a>
+        </div>
+    </nav>
+
+    <!-- ═══ Main Content ═══ -->
+    <main class="container">
+
+        <!-- ── Hero Section ── -->
+        <section class="hero" id="hero">
+            <div class="hero-content">
+                <h1>DevOps Server Log<br><span class="gradient-text">Anomaly Detector</span></h1>
+                <p class="hero-subtitle">AI-powered anomaly detection using ensemble ML models — Isolation Forest, Local Outlier Factor, and Autoencoder neural networks.</p>
+                {% if not has_data %}
+                <button class="btn btn-primary btn-glow" id="btn-generate" onclick="generateAndAnalyze()">
+                    <i class="fas fa-magic"></i> Generate Logs & Analyze
+                </button>
+                <p class="hero-hint">Click to generate 50,000 synthetic server logs and run anomaly detection</p>
+                {% endif %}
+            </div>
+            <div class="hero-visual">
+                <div class="pulse-ring"></div>
+                <div class="pulse-ring delay-1"></div>
+                <div class="pulse-ring delay-2"></div>
+                <i class="fas fa-server hero-icon"></i>
+            </div>
+        </section>
+
+        <!-- ── Loading Overlay ── -->
+        <div class="loading-overlay" id="loading-overlay">
+            <div class="loading-card">
+                <div class="spinner"></div>
+                <h3 id="loading-title">Processing...</h3>
+                <p id="loading-message">Generating logs and training ML models. This may take a minute.</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Overview Cards ── -->
+        <section class="section" id="overview">
+            <h2 class="section-title"><i class="fas fa-chart-pie"></i> Dashboard Overview</h2>
+            <div class="stats-grid">
+                <div class="stat-card" id="card-requests">
+                    <div class="stat-icon"><i class="fas fa-server"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-requests">—</span>
+                        <span class="stat-label">Total Requests</span>
+                    </div>
+                </div>
+                <div class="stat-card" id="card-windows">
+                    <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-windows">—</span>
+                        <span class="stat-label">Time Windows</span>
+                    </div>
+                </div>
+                <div class="stat-card anomaly" id="card-anomalies">
+                    <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-anomalies">—</span>
+                        <span class="stat-label">Anomalies Detected</span>
+                    </div>
+                </div>
+                <div class="stat-card" id="card-rate">
+                    <div class="stat-icon"><i class="fas fa-percentage"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-rate">—</span>
+                        <span class="stat-label">Anomaly Rate</span>
+                    </div>
+                </div>
+                <div class="stat-card" id="card-response">
+                    <div class="stat-icon"><i class="fas fa-tachometer-alt"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-response">—</span>
+                        <span class="stat-label">Avg Response (ms)</span>
+                    </div>
+                </div>
+                <div class="stat-card" id="card-error">
+                    <div class="stat-icon"><i class="fas fa-bug"></i></div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-error">—</span>
+                        <span class="stat-label">Avg Error Rate</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── Timeline Chart ── -->
+        <section class="section" id="timeline">
+            <h2 class="section-title"><i class="fas fa-chart-area"></i> Anomaly Timeline</h2>
+            <div class="chart-container glass-card">
+                <div class="chart-controls">
+                    <button class="chip active" data-metric="anomaly_score" onclick="switchTimelineMetric(this, 'anomaly_score')">Anomaly Score</button>
+                    <button class="chip" data-metric="request_count" onclick="switchTimelineMetric(this, 'request_count')">Request Count</button>
+                    <button class="chip" data-metric="error_rate" onclick="switchTimelineMetric(this, 'error_rate')">Error Rate</button>
+                    <button class="chip" data-metric="avg_response_time" onclick="switchTimelineMetric(this, 'avg_response_time')">Response Time</button>
+                </div>
+                <canvas id="chart-timeline" height="100"></canvas>
+            </div>
+        </section>
+
+        <!-- ── Model Comparison ── -->
+        <section class="section" id="models">
+            <h2 class="section-title"><i class="fas fa-brain"></i> Model Comparison</h2>
+            <div class="charts-row">
+                <div class="chart-container glass-card half">
+                    <h3>Anomalies by Model</h3>
+                    <canvas id="chart-models" height="120"></canvas>
+                </div>
+                <div class="chart-container glass-card half">
+                    <h3>Feature Comparison</h3>
+                    <canvas id="chart-features" height="120"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── Anomaly Table ── -->
+        <section class="section" id="anomalies">
+            <h2 class="section-title"><i class="fas fa-table"></i> Detected Anomalies</h2>
+            <div class="table-container glass-card">
+                <table class="data-table" id="anomaly-table">
+                    <thead>
+                        <tr>
+                            <th>Time Window</th>
+                            <th>Requests</th>
+                            <th>Error Rate</th>
+                            <th>Avg Response (ms)</th>
+                            <th>Unique IPs</th>
+                            <th>Anomaly Score</th>
+                            <th>IF</th>
+                            <th>LOF</th>
+                            <th>AE</th>
+                        </tr>
+                    </thead>
+                    <tbody id="anomaly-tbody">
+                        <tr><td colspan="9" class="empty-msg">No data loaded. Generate or upload logs to begin.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ── File Upload / Detect ── -->
+        <section class="section" id="detect">
+            <h2 class="section-title"><i class="fas fa-upload"></i> Analyze Custom Logs</h2>
+            <div class="upload-area glass-card" id="upload-area">
+                <form id="upload-form" enctype="multipart/form-data">
+                    <div class="upload-icon">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                    </div>
+                    <p>Drag & drop a server log file or click to browse</p>
+                    <input type="file" name="logfile" id="file-input" accept=".log,.txt,.csv" hidden>
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('file-input').click()">
+                        <i class="fas fa-folder-open"></i> Choose File
+                    </button>
+                    <span class="file-name" id="file-name"></span>
+                    <button type="submit" class="btn btn-primary" id="btn-upload" disabled>
+                        <i class="fas fa-search"></i> Analyze
+                    </button>
+                </form>
+            </div>
+            <div class="result-card glass-card" id="upload-result" style="display: none;">
+                <h3 id="result-title">Analysis Complete</h3>
+                <p id="result-message"></p>
+            </div>
+        </section>
+
+        <!-- ── Footer ── -->
+        <footer class="footer">
+            <p>DevOps Server Log Anomaly Detector &mdash; Final Year BCA Project (Data Science)</p>
+            <p class="footer-sub">Built with Flask · scikit-learn · TensorFlow · Chart.js</p>
+        </footer>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
